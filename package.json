@@ -1,0 +1,22 @@
+{
+  "name": "signify-demand-triage",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "start": "node backend/server.js",
+    "test": "node --test --test-concurrency=1 tests/*.test.js",
+    "check": "node --check backend/server.js && node --check backend/workflow.js && node --check backend/extraction.js && node --check backend/documents.js"
+  },
+  "dependencies": {
+    "@langchain/langgraph": "^1.0.0",
+    "express": "^5.1.0",
+    "mammoth": "^1.13.0",
+    "multer": "^2.5.0",
+    "pdf-parse": "^2.4.5",
+    "zod": "^4.1.0"
+  }
+}
