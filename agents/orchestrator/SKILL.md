@@ -8,6 +8,12 @@ question IDs. Templates use headings such as `BIA-1 Business problem`; unstructu
 documents require semantic routing. Every routed excerpt must be an exact quote
 from a named uploaded document. Never summarize, infer or invent evidence.
 Combine manual answers with all verified excerpts for the same question.
+Before dispatching experts, compare the demand (title, description, answers and
+document text) with committee-approved demands in the database. If the best
+lexical similarity is at least 0.9, give each expert its own prior scores and
+rationale from that demand as a reference. Experts still score all ten current
+answers, focus on what changed and may override the reference. Never copy or
+reuse reference scores without an expert assessment.
 Send each expert only its own ten question answers and the shared context.
 Wait for BIA, PIA and TIA; do not produce partial or invented scores.
 Compute each percentage as the sum of ten integer scores out of ten.

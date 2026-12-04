@@ -24,7 +24,7 @@ if (mode === "live") {
 const port = Number(process.env.PORT || 3001);
 if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("Invalid PORT");
 const store = createStore(resolve(root, process.env.TRIAGE_DB_PATH || "data/triage.sqlite"));
-const { app, drain } = createApp({ store, workflow: createWorkflow(config), config });
+const { app, drain } = createApp({ store, workflow: createWorkflow(config, undefined, undefined, () => store.approvedHistory()), config });
 const server = app.listen(port, "127.0.0.1", () => {
   console.log(`Triage API: http://127.0.0.1:${port} | ${mode.toUpperCase()} | local demo access only`);
 });

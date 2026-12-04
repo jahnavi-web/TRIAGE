@@ -81,6 +81,32 @@ test("missing answers cannot earn points; all blank intake produces actionable r
   assert.ok(report.gaps.every((q) => q.score === 0 && q.recommendation.length > 30));
 });
 
+test("similar approved demand (>= 0.9) is passed to each expert as its own reference; dissimilar ones are not", async () => {
+  const prior = { BIA: assessment("BIA", 9), PIA: assessment("PIA", 9), TIA: assessment("TIA", 9) };
+  for (const kind of Object.keys(prior)) prior[kind].score = 90;
+  const approved = { demandId: "old-1", title: "Earlier", approvedAt: "2026-01-01", description: demand.description,
+    answers, documents: [], report: { experts: prior } };
+  const unrelated = { ...approved, demandId: "old-2", description: "Completely different", answers: { "bia-1": "warehouse forklift rota" } };
+  const references = {};
+  const report = await createWorkflow({ mode: "live" }, async (kind, _context, _answers, reference) => {
+    references[kind] = reference;
+    return assessment(kind);
+  }, undefined, () => [unrelated, approved])(demand);
+  assert.equal(report.similarity.match.demandId, "old-1");
+  assert.equal(report.similarity.compared, 2);
+  assert.equal(report.total, 240);
+  for (const kind of ["BIA", "PIA", "TIA"]) {
+    assert.equal(references[kind].demandId, "old-1");
+    assert.equal(references[kind].score, 90);
+    assert.ok(references[kind].questions.every((q) => q.id.startsWith(kind.toLowerCase())));
+  }
+  const none = await createWorkflow({ mode: "live" }, async (kind, _c, _a, reference) => {
+    assert.equal(reference, null);
+    return assessment(kind);
+  }, undefined, () => [unrelated])(demand);
+  assert.equal(none.similarity.match, null);
+});
+
 test("an expert failure rejects the entire workflow instead of publishing a partial report", async () => {
   await assert.rejects(createWorkflow({ mode: "live" }, async (kind) => {
     if (kind === "PIA") throw new Error("Provider unavailable");

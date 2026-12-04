@@ -86,6 +86,15 @@ are surfaced rather than silently retried.
    each question's evidence only to its matching expert. LangGraph fans out to the
    three specialist nodes, then joins only after all experts finish. Runtime-loaded
    instructions live in `agents/*/SKILL.md`.
+   Before fan-out, `orchestrator_similarity` compares the demand's title,
+   description, manual answers and document text with every **committee-approved**
+   demand in SQLite (offline word-frequency cosine similarity). If the best match
+   is **at least 0.9**, each expert also receives its own prior scores, evidence
+   and rationale from that demand as a reference. Experts still score all ten
+   current answers, concentrating on what changed, and may override the reference;
+   evidence must still quote the current answers. The match is shown in the report
+   and logged as a `SIMILAR_APPROVED_DEMAND_REFERENCED` audit event. Demo mode
+   records the match but its completeness scoring does not use the reference.
 3. Each expert returns exactly ten integer scores (0-10), verbatim evidence,
    rationale and recommendations. Nonzero scores without a matching quote from
    that question's answer are rejected. Quotes ensure attribution, not truth.
@@ -109,7 +118,7 @@ protected, corrupt, mismatched or non-UTF-8 text files are rejected before a
 demand is created. Up to 200,000 extracted characters per document are stored
 in `demand_documents` with name, size and SHA-256. Original binaries are not kept.
 
-Routing flow: `orchestrator_intake -> orchestrator_extract -> BIA | PIA | TIA -> orchestrator_report`.
+Routing flow: `orchestrator_intake -> orchestrator_extract -> orchestrator_similarity -> BIA | PIA | TIA -> orchestrator_report`.
 
 - **Demo mode:** an offline router. Documents with recognised headings are split
   by heading. Use **Download assessment template (Word)** in the UI, or headings

@@ -179,6 +179,24 @@ test("SQLite restart preserves approved records and explicitly marks interrupted
   }
 });
 
+test("orchestrator reads approved demands from SQLite and audits a similar-demand reference", async () => {
+  const store = createStore(":memory:");
+  try {
+    const graph = createWorkflow({ mode: "demo" }, undefined, undefined, () => store.approvedHistory());
+    const firstId = store.create(payload(), "demo").id;
+    const first = await graph(payload());
+    assert.equal(first.similarity.match, null);
+    store.complete(firstId, first);
+    store.decide(firstId, approval);
+    const secondId = store.create(payload(), "demo").id;
+    const second = await graph(payload());
+    assert.equal(second.similarity.match.demandId, firstId);
+    assert.equal(second.similarity.match.similarity, 1);
+    store.complete(secondId, second);
+    assert.ok(store.get(secondId).audit.some((e) => e.event === `SIMILAR_APPROVED_DEMAND_REFERENCED (${firstId})`));
+  } finally { store.close(); }
+});
+
 test("decision transaction rolls back every table when portfolio persistence fails", async () => {
   const store = createStore(":memory:");
   try {

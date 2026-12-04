@@ -101,6 +101,7 @@ export function createStore(path) {
         const changed = db.prepare("UPDATE demands SET status=?,report=?,error=NULL,updated_at=? WHERE id=? AND status='ASSESSING'")
           .run(report.eligible ? "PENDING_COMMITTEE" : "REWORK_REQUIRED", JSON.stringify(report), now(), id);
         if (changed.changes !== 1) throw new ConflictError("Demand is not being assessed");
+        if (report.similarity?.match) event(id, `SIMILAR_APPROVED_DEMAND_REFERENCED (${report.similarity.match.demandId})`);
         event(id, report.eligible ? "COMMITTEE_GATE_PASSED" : "REWORK_REQUESTED");
       });
     },
@@ -143,6 +144,18 @@ export function createStore(path) {
       });
     },
     approved() { return db.prepare("SELECT * FROM approved_demands ORDER BY approved_at DESC").all(); },
+    approvedHistory() {
+      return db.prepare(`SELECT a.demand_id, a.title, a.approved_at, a.report, d.payload FROM approved_demands a
+        JOIN demands d ON d.id=a.demand_id ORDER BY a.approved_at DESC`).all().map((row) => {
+        const payload = JSON.parse(row.payload);
+        return {
+          demandId: row.demand_id, title: row.title, approvedAt: row.approved_at,
+          description: payload.description, answers: payload.answers || {},
+          documents: db.prepare("SELECT text FROM demand_documents WHERE demand_id=? ORDER BY id").all(row.demand_id),
+          report: JSON.parse(row.report)
+        };
+      });
+    },
     close() { db.close(); }
   };
 }

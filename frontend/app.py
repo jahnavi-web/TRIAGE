@@ -257,6 +257,11 @@ def detail(demand_id):
         else:
             st.error(f"Rework needed: the readiness score is {pct(report['overall'])}, below the 80% threshold. "
                      "Address the recommended actions below and resubmit.")
+        match = (report.get("similarity") or {}).get("match")
+        if match:
+            st.info(f"This demand is {match['similarity']:.0%} similar to the approved demand "
+                    f"\"{match['title']}\". The experts used that assessment as a reference and "
+                    "scored this demand's current evidence.")
         tabs = st.tabs(["Summary & actions", "Document evidence", "Business (BIA)", "Privacy (PIA)", "Technology (TIA)", "History"])
         with tabs[0]:
             if not report["gaps"]:
